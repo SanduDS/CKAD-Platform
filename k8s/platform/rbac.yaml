@@ -1,0 +1,137 @@
+# Service Account for Backend
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: backend-sa
+  namespace: ckad-platform
+---
+# ClusterRole for Backend - needs to exec into terminal pods
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: ckad-backend-role
+rules:
+  # Terminal pod access in ckad-terminals namespace
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list"]
+  - apiGroups: [""]
+    resources: ["pods/exec"]
+    verbs: ["create"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: ckad-backend-binding
+subjects:
+  - kind: ServiceAccount
+    name: backend-sa
+    namespace: ckad-platform
+roleRef:
+  kind: ClusterRole
+  name: ckad-backend-role
+  apiGroup: rbac.authorization.k8s.io
+---
+# Service Account for Provisioner (needs cluster-wide namespace creation)
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: provisioner-sa
+  namespace: ckad-platform
+---
+# ClusterRole for Provisioner - can create/delete namespaces and resources
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: ckad-provisioner-role
+rules:
+  # Namespace management
+  - apiGroups: [""]
+    resources: ["namespaces"]
+    verbs: ["create", "delete", "get", "list", "watch", "patch"]
+  # ServiceAccount management in lab namespaces
+  - apiGroups: [""]
+    resources: ["serviceaccounts", "secrets", "configmaps"]
+    verbs: ["create", "delete", "get", "list", "watch"]
+  # RBAC management for lab users
+  - apiGroups: ["rbac.authorization.k8s.io"]
+    resources: ["roles", "rolebindings", "clusterrolebindings"]
+    verbs: ["create", "delete", "get", "list", "watch", "bind", "escalate"]
+  # Resource quotas and limits
+  - apiGroups: [""]
+    resources: ["resourcequotas", "limitranges"]
+    verbs: ["create", "delete", "get", "list", "watch"]
+  # Network policies
+  - apiGroups: ["networking.k8s.io"]
+    resources: ["networkpolicies"]
+    verbs: ["create", "delete", "get", "list", "watch"]
+  # Lab resources
+  - apiGroups: [""]
+    resources: ["pods", "services", "persistentvolumeclaims"]
+    verbs: ["create", "delete", "get", "list", "watch", "patch"]
+  - apiGroups: ["apps"]
+    resources: ["deployments", "statefulsets", "replicasets", "daemonsets"]
+    verbs: ["create", "delete", "get", "list", "watch", "patch"]
+  - apiGroups: ["batch"]
+    resources: ["jobs", "cronjobs"]
+    verbs: ["create", "delete", "get", "list", "watch", "patch"]
+  # Token creation for lab users
+  - apiGroups: [""]
+    resources: ["serviceaccounts/token"]
+    verbs: ["create"]
+  # Permissions that provisioner needs to HAVE in order to GRANT to lab users
+  # (Kubernetes requires you to have permissions before you can grant them)
+  - apiGroups: [""]
+    resources: ["nodes", "componentstatuses", "persistentvolumes"]
+    verbs: ["get", "list"]
+  - apiGroups: ["storage.k8s.io"]
+    resources: ["storageclasses"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: ckad-provisioner-binding
+subjects:
+  - kind: ServiceAccount
+    name: provisioner-sa
+    namespace: ckad-platform
+roleRef:
+  kind: ClusterRole
+  name: ckad-provisioner-role
+  apiGroup: rbac.authorization.k8s.io
+---
+# ClusterRole for Grader - read access to validate resources
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: ckad-grader-role
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "services", "configmaps", "secrets", "persistentvolumeclaims", "serviceaccounts", "namespaces"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["apps"]
+    resources: ["deployments", "statefulsets", "replicasets", "daemonsets"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["batch"]
+    resources: ["jobs", "cronjobs"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["networking.k8s.io"]
+    resources: ["networkpolicies", "ingresses"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: ckad-grader-binding
+subjects:
+  - kind: ServiceAccount
+    name: provisioner-sa
+    namespace: ckad-platform
+roleRef:
+  kind: ClusterRole
+  name: ckad-grader-role
+  apiGroup: rbac.authorization.k8s.io
+
+
+

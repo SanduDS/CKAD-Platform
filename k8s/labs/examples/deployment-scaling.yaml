@@ -1,0 +1,135 @@
+# Lab: Deployment and Scaling
+# Difficulty: Medium
+# Category: deployments
+# Time: 20 minutes
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: lab-instructions
+data:
+  title: "Create and Scale a Deployment"
+  description: |
+    In this lab, you will create a Deployment and configure it for scaling.
+    
+    ## Tasks
+    1. Create a Deployment named `webapp` with:
+       - Image: nginx:1.21-alpine
+       - Replicas: 3
+       - Label selector: app=webapp
+       
+    2. Create a Service named `webapp-svc` to expose the deployment:
+       - Type: ClusterIP
+       - Port: 80
+       - Target Port: 80
+       - Selector: app=webapp
+    
+    ## Verification
+    All pods should be running and the service should be accessible.
+  hints: |
+    - Use `kubectl create deployment` or YAML manifest
+    - Scale with `kubectl scale` or edit replicas in YAML
+    - Create service with `kubectl expose` or YAML
+---
+# Initial resources for the lab (deployment without replicas set correctly)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: webapp-starter
+  labels:
+    app: webapp-starter
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: webapp-starter
+  template:
+    metadata:
+      labels:
+        app: webapp-starter
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:1.19
+          ports:
+            - containerPort: 80
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: lab-grader-checks
+data:
+  checks.json: |
+    {
+      "checks": [
+        {
+          "id": "deployment-exists",
+          "type": "resource_exists",
+          "resource": "deployment",
+          "name": "webapp",
+          "points": 2,
+          "message": "Deployment 'webapp' must exist"
+        },
+        {
+          "id": "deployment-replicas",
+          "type": "field_equals",
+          "resource": "deployment",
+          "name": "webapp",
+          "jsonpath": ".spec.replicas",
+          "expected": "3",
+          "points": 2,
+          "message": "Deployment must have 3 replicas"
+        },
+        {
+          "id": "deployment-image",
+          "type": "field_equals",
+          "resource": "deployment",
+          "name": "webapp",
+          "jsonpath": ".spec.template.spec.containers[0].image",
+          "expected": "nginx:1.21-alpine",
+          "points": 2,
+          "message": "Deployment must use image 'nginx:1.21-alpine'"
+        },
+        {
+          "id": "deployment-ready",
+          "type": "deployment_ready",
+          "name": "webapp",
+          "expected_ready": 3,
+          "points": 2,
+          "message": "All 3 replicas must be ready"
+        },
+        {
+          "id": "service-exists",
+          "type": "resource_exists",
+          "resource": "service",
+          "name": "webapp-svc",
+          "points": 2,
+          "message": "Service 'webapp-svc' must exist"
+        },
+        {
+          "id": "service-port",
+          "type": "field_equals",
+          "resource": "service",
+          "name": "webapp-svc",
+          "jsonpath": ".spec.ports[0].port",
+          "expected": "80",
+          "points": 1,
+          "message": "Service must expose port 80"
+        },
+        {
+          "id": "service-selector",
+          "type": "field_equals",
+          "resource": "service",
+          "name": "webapp-svc",
+          "jsonpath": ".spec.selector.app",
+          "expected": "webapp",
+          "points": 1,
+          "message": "Service must select app=webapp"
+        }
+      ],
+      "max_score": 12,
+      "pass_threshold": 10
+    }
+
+
+

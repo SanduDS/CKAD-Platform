@@ -1,0 +1,95 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: namespace-cleanup
+  namespace: ckad-platform
+spec:
+  schedule: "*/5 * * * *"  # Every 5 minutes
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          serviceAccountName: provisioner-sa
+          restartPolicy: OnFailure
+          containers:
+            - name: cleanup
+              image: bitnami/kubectl:latest
+              command:
+                - /bin/sh
+                - -c
+                - |
+                  echo "Starting cleanup..."
+                  CURRENT_TIME=$(date +%s)
+                  
+                  # Get all lab namespaces
+                  for ns in $(kubectl get namespaces -l app.kubernetes.io/part-of=ckad-lab -o jsonpath='{.items[*].metadata.name}'); do
+                    EXPIRES_AT=$(kubectl get namespace $ns -o jsonpath='{.metadata.annotations.ckad\.io/expires-at}' 2>/dev/null)
+                    
+                    if [ -n "$EXPIRES_AT" ]; then
+                      EXPIRES_EPOCH=$(date -d "$EXPIRES_AT" +%s 2>/dev/null || date -j -f "%Y-%m-%dT%H:%M:%SZ" "$EXPIRES_AT" +%s 2>/dev/null)
+                      
+                      if [ -n "$EXPIRES_EPOCH" ] && [ "$CURRENT_TIME" -gt "$EXPIRES_EPOCH" ]; then
+                        echo "Deleting expired namespace: $ns (expired at: $EXPIRES_AT)"
+                        
+                        # Extract session ID from namespace name (labs-XXXXXXXX -> XXXXXXXX)
+                        SESSION_ID=$(echo $ns | sed 's/labs-//')
+                        
+                        # Delete corresponding terminal pod in ckad-terminals namespace
+                        TERMINAL_POD="terminal-$SESSION_ID"
+                        TERMINAL_CONFIG="terminal-config-$SESSION_ID"
+                        
+                        echo "  Cleaning up terminal pod: $TERMINAL_POD"
+                        kubectl delete pod $TERMINAL_POD -n ckad-terminals --grace-period=0 --force 2>/dev/null || true
+                        kubectl delete configmap $TERMINAL_CONFIG -n ckad-terminals 2>/dev/null || true
+                        
+                        # Delete the lab namespace
+                        kubectl delete namespace $ns --grace-period=0 --force 2>/dev/null || true
+                      else
+                        echo "Namespace $ns not yet expired (expires: $EXPIRES_AT)"
+                      fi
+                    else
+                      echo "Namespace $ns has no expiry annotation, skipping"
+                    fi
+                  done
+                  
+                  # Also clean up orphaned terminal pods (where lab namespace no longer exists)
+                  echo ""
+                  echo "Checking for orphaned terminal pods..."
+                  for pod in $(kubectl get pods -n ckad-terminals -l app=ckad-terminal -o jsonpath='{.items[*].metadata.name}'); do
+                    # Extract session ID from pod name (terminal-XXXXXXXX -> XXXXXXXX)
+                    SESSION_ID=$(echo $pod | sed 's/terminal-//')
+                    LAB_NS="labs-$SESSION_ID"
+                    
+                    # Check if corresponding lab namespace exists
+                    if ! kubectl get namespace $LAB_NS > /dev/null 2>&1; then
+                      echo "  Deleting orphaned terminal pod: $pod (namespace $LAB_NS not found)"
+                      kubectl delete pod $pod -n ckad-terminals --grace-period=0 --force 2>/dev/null || true
+                      kubectl delete configmap terminal-config-$SESSION_ID -n ckad-terminals 2>/dev/null || true
+                    fi
+                  done
+                  
+                  # Clean up ClusterRoleBindings for deleted lab namespaces
+                  echo ""
+                  echo "Cleaning up orphaned ClusterRoleBindings..."
+                  for crb in $(kubectl get clusterrolebindings -l app.kubernetes.io/part-of=ckad-lab -o jsonpath='{.items[*].metadata.name}'); do
+                    LAB_NS=$(kubectl get clusterrolebinding $crb -o jsonpath='{.metadata.labels.ckad\.io/lab-namespace}' 2>/dev/null)
+                    if [ -n "$LAB_NS" ]; then
+                      if ! kubectl get namespace $LAB_NS > /dev/null 2>&1; then
+                        echo "  Deleting orphaned ClusterRoleBinding: $crb"
+                        kubectl delete clusterrolebinding $crb 2>/dev/null || true
+                      fi
+                    fi
+                  done
+                  
+                  echo ""
+                  echo "Cleanup complete."
+              resources:
+                requests:
+                  memory: "32Mi"
+                  cpu: "10m"
+                limits:
+                  memory: "64Mi"
+                  cpu: "50m"

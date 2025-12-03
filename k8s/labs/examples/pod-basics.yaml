@@ -1,0 +1,89 @@
+# Lab: Pod Basics
+# Difficulty: Easy
+# Category: pods
+# Time: 15 minutes
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: lab-instructions
+data:
+  title: "Create a Basic Pod"
+  description: |
+    In this lab, you will create a Pod with specific requirements.
+    
+    ## Task
+    Create a Pod named `nginx-pod` with the following specifications:
+    - Image: nginx:1.21-alpine
+    - Label: app=nginx
+    - Container port: 80
+    
+    ## Verification
+    Your pod should be running and accessible within the namespace.
+  hints: |
+    - Use `kubectl run` or create a YAML manifest
+    - Remember to specify the correct image tag
+    - Labels can be added with `--labels` flag or in YAML
+---
+# Grader checks stored as ConfigMap (loaded by grader)
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: lab-grader-checks
+data:
+  checks.json: |
+    {
+      "checks": [
+        {
+          "id": "pod-exists",
+          "type": "resource_exists",
+          "resource": "pod",
+          "name": "nginx-pod",
+          "points": 2,
+          "message": "Pod 'nginx-pod' must exist"
+        },
+        {
+          "id": "pod-image",
+          "type": "field_equals",
+          "resource": "pod",
+          "name": "nginx-pod",
+          "jsonpath": ".spec.containers[0].image",
+          "expected": "nginx:1.21-alpine",
+          "points": 2,
+          "message": "Pod must use image 'nginx:1.21-alpine'"
+        },
+        {
+          "id": "pod-label",
+          "type": "label_exists",
+          "resource": "pod",
+          "name": "nginx-pod",
+          "label_key": "app",
+          "label_value": "nginx",
+          "points": 1,
+          "message": "Pod must have label 'app=nginx'"
+        },
+        {
+          "id": "pod-running",
+          "type": "pod_status",
+          "name": "nginx-pod",
+          "expected_status": "Running",
+          "points": 2,
+          "message": "Pod must be in Running state"
+        },
+        {
+          "id": "pod-port",
+          "type": "field_equals",
+          "resource": "pod",
+          "name": "nginx-pod",
+          "jsonpath": ".spec.containers[0].ports[0].containerPort",
+          "expected": "80",
+          "points": 1,
+          "message": "Pod must expose container port 80"
+        }
+      ],
+      "max_score": 8,
+      "pass_threshold": 6
+    }
+
+
+

@@ -1,0 +1,82 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: ckaduser
+      POSTGRES_PASSWORD: ckadpass123
+      POSTGRES_DB: ckadplatform
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ckaduser -d ckadplatform"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      SERVER_PORT: "8080"
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_USER: ckaduser
+      POSTGRES_PASSWORD: ckadpass123
+      POSTGRES_DB: ckadplatform
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      PROVISIONER_URL: http://provisioner:8081
+      JWT_SECRET: dev-secret-change-in-prod
+      SESSION_TTL_MINUTES: "30"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  provisioner:
+    build:
+      context: ./provisioner
+      dockerfile: Dockerfile
+    ports:
+      - "8081:8081"
+    environment:
+      SERVER_PORT: "8081"
+      DEFAULT_TTL_MINUTES: "30"
+      MAX_PODS_PER_NAMESPACE: "10"
+      MAX_CPU_PER_NAMESPACE: "2"
+      MAX_MEMORY_PER_NAMESPACE: "2Gi"
+    volumes:
+      - ~/.kube:/root/.kube:ro
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:
+
+
+

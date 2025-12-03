@@ -1,0 +1,112 @@
+# Binaries
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+bin/
+dist/
+
+# Go
+*.test
+*.out
+go.work
+go.work.sum
+vendor/
+
+# Node.js / Frontend
+node_modules/
+frontend/node_modules/
+frontend/dist/
+frontend/build/
+.npm
+.pnpm-store/
+*.tsbuildinfo
+
+# Environment files
+.env
+.env.local
+.env.*.local
+*.env
+.envrc
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.project
+.settings/
+*.sublime-*
+
+# OS
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+Thumbs.db
+ehthumbs.db
+
+# Logs
+*.log
+logs/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Docker
+.docker/
+
+# Kubernetes secrets (never commit these!)
+*-secret.yaml
+*-secrets.yaml
+secrets/
+kubeconfig
+*.kubeconfig
+.kube/
+
+# Terraform (if used)
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+
+# Coverage
+coverage/
+*.cover
+*.coverage
+htmlcov/
+
+# Test artifacts
+__pycache__/
+.pytest_cache/
+.coverage
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+*.temp
+*.bak
+*.backup
+
+# Build artifacts
+*.tar.gz
+*.zip
+
+# Database files (local dev)
+*.db
+*.sqlite
+*.sqlite3
+data/postgres/
+data/redis/
+
+# API keys and credentials
+*.pem
+*.key
+*.crt
+credentials.json
+service-account.json
+

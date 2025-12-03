@@ -1,0 +1,103 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ckad-terminals
+  labels:
+    app: ckad-platform
+    component: terminals
+---
+# ResourceQuota to limit terminal pods
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: terminal-quota
+  namespace: ckad-terminals
+spec:
+  hard:
+    pods: "50"
+    requests.cpu: "10"
+    requests.memory: "10Gi"
+    limits.cpu: "20"
+    limits.memory: "20Gi"
+---
+# LimitRange for terminal pods
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: terminal-limits
+  namespace: ckad-terminals
+spec:
+  limits:
+    - default:
+        cpu: "200m"
+        memory: "256Mi"
+      defaultRequest:
+        cpu: "100m"
+        memory: "128Mi"
+      type: Container
+---
+# ServiceAccount for terminal pods
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: terminal-sa
+  namespace: ckad-terminals
+---
+# Role for provisioner to manage terminal pods in this namespace
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: terminal-manager
+  namespace: ckad-terminals
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "pods/exec", "pods/log"]
+    verbs: ["get", "list", "watch", "create", "delete", "deletecollection"]
+  - apiGroups: [""]
+    resources: ["secrets", "configmaps"]
+    verbs: ["get", "list", "watch", "create", "delete"]
+---
+# Bind provisioner-sa to terminal-manager role
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: provisioner-terminal-binding
+  namespace: ckad-terminals
+subjects:
+  - kind: ServiceAccount
+    name: provisioner-sa
+    namespace: ckad-platform
+roleRef:
+  kind: Role
+  name: terminal-manager
+  apiGroup: rbac.authorization.k8s.io
+---
+# Role for backend to exec into terminal pods
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: terminal-exec
+  namespace: ckad-terminals
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list"]
+  - apiGroups: [""]
+    resources: ["pods/exec"]
+    verbs: ["create"]
+---
+# Bind backend-sa to terminal-exec role
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: backend-terminal-binding
+  namespace: ckad-terminals
+subjects:
+  - kind: ServiceAccount
+    name: backend-sa
+    namespace: ckad-platform
+roleRef:
+  kind: Role
+  name: terminal-exec
+  apiGroup: rbac.authorization.k8s.io
+

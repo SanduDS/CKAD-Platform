@@ -1,0 +1,27 @@
+# ClusterRole for Lab Users - gives cluster-level feel with safe restrictions
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: ckad-lab-user
+rules:
+  # Read-only access to nodes (see cluster info, but can't modify)
+  - apiGroups: [""]
+    resources: ["nodes"]
+    verbs: ["get", "list"]
+  # Can list namespaces (wrapper will filter system ones)
+  - apiGroups: [""]
+    resources: ["namespaces"]
+    verbs: ["get", "list", "create"]
+  # Read cluster-level storage classes
+  - apiGroups: ["storage.k8s.io"]
+    resources: ["storageclasses"]
+    verbs: ["get", "list"]
+  # Read-only access to persistent volumes
+  - apiGroups: [""]
+    resources: ["persistentvolumes"]
+    verbs: ["get", "list"]
+  # Can view API resources
+  - apiGroups: [""]
+    resources: ["componentstatuses"]
+    verbs: ["get", "list"]
+

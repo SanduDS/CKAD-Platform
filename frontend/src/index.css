@@ -1,0 +1,97 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --terminal-bg: #0d1117;
+  --terminal-text: #c9d1d9;
+}
+
+body {
+  @apply bg-gray-950 text-gray-100 font-sans;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Terminal styling */
+.xterm {
+  padding: 12px;
+}
+
+.xterm-viewport {
+  background-color: var(--terminal-bg) !important;
+}
+
+.xterm-screen {
+  background-color: var(--terminal-bg);
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #1a1a2e;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #4a4a6a;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #5a5a7a;
+}
+
+/* Button hover effect */
+.btn-glow {
+  @apply relative overflow-hidden;
+}
+
+.btn-glow::before {
+  content: '';
+  @apply absolute inset-0 bg-gradient-to-r from-brand-400/0 via-brand-400/30 to-brand-400/0;
+  transform: translateX(-100%);
+  transition: transform 0.6s ease;
+}
+
+.btn-glow:hover::before {
+  transform: translateX(100%);
+}
+
+/* Difficulty badges */
+.difficulty-easy {
+  @apply bg-green-500/20 text-green-400 border-green-500/30;
+}
+
+.difficulty-medium {
+  @apply bg-yellow-500/20 text-yellow-400 border-yellow-500/30;
+}
+
+.difficulty-hard {
+  @apply bg-red-500/20 text-red-400 border-red-500/30;
+}
+
+/* Card hover effect */
+.card-hover {
+  @apply transition-all duration-300;
+}
+
+.card-hover:hover {
+  @apply transform -translate-y-1 shadow-lg shadow-brand-500/10;
+}
+
+/* Gradient text */
+.gradient-text {
+  @apply bg-clip-text text-transparent bg-gradient-to-r from-brand-400 to-emerald-400;
+}
+
+/* Glass effect */
+.glass {
+  @apply bg-gray-900/50 backdrop-blur-xl border border-gray-800/50;
+}
+
+
+
